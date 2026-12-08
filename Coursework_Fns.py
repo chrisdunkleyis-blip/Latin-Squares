@@ -36,7 +36,9 @@ def transpose(square):
 
     return square_transposed
 
+
 GIVEN_SQUARE = copy.deepcopy(square) #Saving the values for use in our solving functions.
+
 
 def cost(square: list):
     """
@@ -46,12 +48,11 @@ def cost(square: list):
     total_cost = 0
     for j in range(n):
         
-        elements = [k for k in range(n)]
+        elements = list(range(n))
         for i in range(n):
-            if square[i][j] not in elements: #Checking the cost of each individual column
-                continue
-            else:
+            if square[i][j] in elements: #Checking the cost of each individual column
                 elements.remove(square[i][j])
+    
         total_cost += len(elements)
 
     return total_cost
@@ -69,12 +70,12 @@ def total_cost(square: list):
 
 
 
-
 #now we can make it look much nicer
 def print_square(square: list):
     """
     This function prints the matrix in a neat format. It replaces the non given values, which are originally '-1'
     on the matrices obtained from the files inputted, and shows a dot ('.') instead for less confusion. 
+    If the square given is one with zero givens, it will return the root solution.
     """
     
 
@@ -107,7 +108,7 @@ def print_square(square: list):
 
 
 #Now using the cost function, and when it is not equal to zero, choose a random character (not a given) to randomise. Then check
-# if the cost has decreased. Note: cost = 0 --> correct latin square.
+# if the cost has decreased. Note: total_cost = 0 --> correct latin square.
 
 def solve_randomly(square: list):
     """
@@ -115,49 +116,75 @@ def solve_randomly(square: list):
     of elements corresponding to the order of the matrix. If the total cost is smaller or equal to the total cost of the
     square inputted into the function, then the square is replaced by the one with the 'improved' cost.
     """
-    
-
     elements = [k for k in range(n)]
-    
-    random_row = rd.choice(elements)
-    random_comumn = rd.choice(elements)
 
-    new_square = copy.deepcopy(square)
-    if GIVEN_SQUARE[random_row][random_comumn] == -1:
-        new_square[random_row][random_comumn] = rd.choice(elements)
+    while total_cost(square) != 0:
 
+        random_row = rd.choice(elements)
+        random_comumn = rd.choice(elements)
 
-    if total_cost(new_square) <= total_cost(square):
-        square = new_square
+        new_square = copy.deepcopy(square)
+        if GIVEN_SQUARE[random_row][random_comumn] == -1:    
+            new_square[random_row][random_comumn] = rd.choice(elements)
+            if rd.random() < 0.001:
+                square = new_square
+            if total_cost(new_square) <= total_cost(square):
+                square = new_square
+                
 
     return square
 
 
+def initialise_square():
 
-ran = 10000
-l = []
-l2 = []
-l3 = []
-p = 0
-while total_cost(square) != 0:
-    p += 1
-    square = solve_randomly(square)
-    l.append(cost(square))
-    l2.append(total_cost(square))
-    l3.append(cost(transpose(square)))
-plt.plot(range(p), l, label="cost of square") 
-plt.plot(range(p), l2, label="total cost of square") 
-plt.plot(range(p), l3, label="cost of transposed square") 
-
-print_square(square)
-print("\n".join(str(square[i]) for i in range(n)))
-
-plt.xlabel("Iterations")
-plt.title("Score as we randomise one element")
-plt.legend()
-plt.show()
-
-
-
+    square = copy.deepcopy(GIVEN_SQUARE)
     
+    empty_rows = []
+
+    for i in range(n):
+        row = [j for j in range(n)]
+        empty_positions = []
+        for j in range(n):
+            if GIVEN_SQUARE[i][j] != -1:
+                row.remove(GIVEN_SQUARE[i][j])
+            else:
+                empty_positions.append(j)
+
+        empty_rows.append(empty_positions)
+    
+        for p in range(len(empty_positions)):
+            square[i][empty_positions[p]] = row[p]
+
+    return square, empty_rows
+
+
+
+
+def solve_initialised():
+
+    square, empty_rows = initialise_square()
+
+
+    while cost(square) != 0:
+        old_square = copy.deepcopy(square)
+        
+        for i in range(n):
+            for a in range(len(empty_rows[i])):
+             for b in range(a + 1, len(empty_rows[i])):
+
+                j1 = empty_rows[i][a]
+                j2 = empty_rows[i][b]
+
+                old_cost = cost(square)
+
+                square[i][j1], square[i][j2] = square[i][j2], square[i][j1]
+
+                new_cost = cost(square)
+
+                if new_cost > old_cost:
+                    square[i][j1], square[i][j2] = square[i][j2], square[i][j1]
+
+        if square == old_square:
+            print("This Latin Square has no solution")
+    return square
 
