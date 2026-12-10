@@ -22,7 +22,7 @@ print("There are", n, "rows and columns")
 print("There are", givens, "givens")
 
 
-def transpose(square):
+def transpose(square: list):
     """
     This function 'transposes a matrix'. i.e. changes each row into a column and vice versa
     """
@@ -135,9 +135,8 @@ def solve_randomly(square: list):
     return square
 
 
-def initialise_square():
+def initialise_square(square: list):
 
-    square = copy.deepcopy(GIVEN_SQUARE)
     
     empty_rows = []
 
@@ -145,8 +144,8 @@ def initialise_square():
         row = [j for j in range(n)]
         empty_positions = []
         for j in range(n):
-            if GIVEN_SQUARE[i][j] != -1:
-                row.remove(GIVEN_SQUARE[i][j])
+            if square[i][j] != -1:
+                row.remove(square[i][j])
             else:
                 empty_positions.append(j)
 
@@ -160,13 +159,20 @@ def initialise_square():
 
 
 
-def solve_initialised():
-
-    square, empty_rows = initialise_square()
 
 
+def solve_initialised(square: list):
+
+    square, empty_rows = initialise_square(square)
+
+    passes = 0
     while cost(square) != 0:
-        old_square = copy.deepcopy(square)
+        
+        passes += 1
+
+        if passes  == 500:
+            print("Failed at cost:", cost(square))
+            return None
         
         for i in range(n):
             for a in range(len(empty_rows[i])):
@@ -184,7 +190,31 @@ def solve_initialised():
                 if new_cost > old_cost:
                     square[i][j1], square[i][j2] = square[i][j2], square[i][j1]
 
-        if square == old_square:
-            print("This Latin Square has no solution")
+   
     return square
 
+
+
+
+
+def remove_prop(square: list, p: float):
+
+
+    if not 0 <= p <= 1:
+        raise ValueError
+
+    square_1 = copy.deepcopy(square)
+
+    probability_of_removal = 1 - p
+    for i in range(n):
+        for j in range(n):
+            if rd.random() <= probability_of_removal:
+                square_1[i][j] = -1
+
+    return square_1
+
+
+
+
+
+            
